@@ -1,8 +1,8 @@
 # Spaceship-Embed
 
-Production **Hugging Face Text Embeddings Inference (TEI)** deployment stack, LoRA training pipeline, evaluation harness, and technical documentation for **`Spaceship-Embed`** — an English agent-memory embedding fine-tune built on `microsoft/harrier-oss-v1-0.6b` (`Qwen3-0.6B`, `596M` params, `1,024` dims, `32K` context, MIT license).
+Production **Hugging Face Text Embeddings Inference (TEI)** deployment stack, LoRA training pipeline, evaluation harness, and technical documentation for **[`SpaceshipCreative/Spaceship-Embed`](https://huggingface.co/SpaceshipCreative/Spaceship-Embed)** — a `596M`-parameter English embedding model specifically tuned for **agentic memory retrieval performance** in **[Hindsight](https://hindsight.ai)** ([`hindsightai/hindsight`](https://github.com/hindsightai/hindsight)) and **[Honcho](https://honcho.dev)** ([`plastic-labs/honcho`](https://github.com/plastic-labs/honcho)). Built on `microsoft/harrier-oss-v1-0.6b` (`Qwen3-0.6B`, `1,024` dims, `32K` context, MIT license).
 
-Unlike general query-prompted embedders, **`Spaceship-Embed`** is distilled for **unprefixed (prompt-free) retrieval** — matching Hindsight and Honcho's default TEI `/embed` production call pattern with **~1.8 GiB VRAM** and **no custom CUDA kernels required** (runs natively on stock upstream Hugging Face TEI or optional vLLM pooling).
+Unlike general query-prompted embedders, **`Spaceship-Embed`** is distilled for **unprefixed (prompt-free) retrieval** — matching [Hindsight](https://github.com/hindsightai/hindsight) and [Honcho](https://github.com/plastic-labs/honcho)'s default TEI `/embed` production call pattern with **~1.8 GiB VRAM** and **no custom CUDA kernels required** (runs natively on stock upstream Hugging Face TEI or optional vLLM pooling).
 
 ---
 
@@ -162,6 +162,8 @@ python3 benchmarks/eval_embed_long_memory.py \
 ---
 
 ## SpaceshipCreative Agent-Memory Suite & Related Repositories
+
+Tuned specifically for agentic memory retrieval and reasoning in **[Hindsight](https://hindsight.ai)** ([GitHub](https://github.com/hindsightai/hindsight)) and **[Honcho](https://honcho.dev)** ([GitHub](https://github.com/plastic-labs/honcho)):
 
 | Role | Hugging Face Model | Serving Runtime | Repository |
 | :--- | :--- | :--- | :--- |
