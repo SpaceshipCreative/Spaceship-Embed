@@ -1,0 +1,122 @@
+networks:
+  spaceship-embed-net:
+    name: spaceship-embed-net
+    driver: bridge
+
+services:
+  # Primary production runtime: Hugging Face Text Embeddings Inference (TEI)
+  # Runs Spaceship-Embed (Qwen3-0.6B backbone, last-token pooling, L2-normalized)
+  # in ~1.8 GiB VRAM with native /embed and OpenAI-compatible /v1/embeddings endpoints.
+  spaceship-embed:
+    image: ghcr.io/huggingface/text-embeddings-inference:${TEI_IMAGE_TAG:-120-1.9.4}
+    container_name: spaceship-embed-tei
+    restart: unless-stopped
+    networks:
+      - spaceship-embed-net
+    ports:
+      - "${BIND_HOST:-127.0.0.1}:${EMBED_PORT:-8002}:80"
+    volumes:
+      - ${HF_CACHE_DIR:-./.cache/huggingface}:/data
+    command:
+      - --model-id
+      - ${SPACESHIP_EMBED_MODEL_ID:-SpaceshipCreative/harrier-oss-v1-0.6b-hindsight-v1}
+      - --dtype
+      - ${TEI_DTYPE:-float16}
+      - --auto-truncate
+      - --max-concurrent-requests
+      - "${TEI_MAX_CONCURRENT_REQUESTS:-512}"
+      - --max-batch-tokens
+      - "${TEI_MAX_BATCH_TOKENS:-16384}"
+      - --max-client-batch-size
+      - "${TEI_MAX_CLIENT_BATCH_SIZE:-64}"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://127.0.0.1:80/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 45s
+
+  # Local checkpoint variant: mounts LOCAL_MODEL_DIR read-only to /model
+  # Usage: docker compose --profile local up -d
+  spaceship-embed-local:
+    profiles: ["local"]
+    image: ghcr.io/huggingface/text-embeddings-inference:${TEI_IMAGE_TAG:-120-1.9.4}
+    container_name: spaceship-embed-tei-local
+    restart: unless-stopped
+    networks:
+      - spaceship-embed-net
+    ports:
+      - "${BIND_HOST:-127.0.0.1}:${EMBED_PORT:-8002}:80"
+    volumes:
+      - ${LOCAL_MODEL_DIR:-./models/spaceship-embed}:/model:ro
+    command:
+      - --model-id
+      - /model
+      - --dtype
+      - ${TEI_DTYPE:-float16}
+      - --auto-truncate
+      - --max-concurrent-requests
+      - "${TEI_MAX_CONCURRENT_REQUESTS:-512}"
+      - --max-batch-tokens
+      - "${TEI_MAX_BATCH_TOKENS:-16384}"
+      - --max-client-batch-size
+      - "${TEI_MAX_CLIENT_BATCH_SIZE:-64}"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://127.0.0.1:80/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 45s
+
+  # Optional vLLM pooling runtime (OpenAI /v1/embeddings)
+  # Usage: docker compose --profile vllm up -d
+  spaceship-embed-vllm:
+    profiles: ["vllm"]
+    image: ${VLLM_IMAGE:-vllm/vllm-openai:v0.34.0}
+    container_name: spaceship-embed-vllm
+    restart: unless-stopped
+    networks:
+      - spaceship-embed-net
+    ports:
+      - "${BIND_HOST:-127.0.0.1}:${VLLM_PORT:-8002}:8000"
+    volumes:
+      - ${HF_CACHE_DIR:-./.cache/huggingface}:/root/.cache/huggingface
+    command:
+      - ${SPACESHIP_EMBED_MODEL_ID:-SpaceshipCreative/harrier-oss-v1-0.6b-hindsight-v1}
+      - --served-model-name
+      - spaceship-embed
+      - --runner
+      - pooling
+      - --dtype
+      - bfloat16
+      - --max-model-len
+      - "${VLLM_MAX_MODEL_LEN:-16384}"
+      - --gpu-memory-utilization
+      - "${VLLM_GPU_MEMORY_UTILIZATION:-0.10}"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://127.0.0.1:8000/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 60s
