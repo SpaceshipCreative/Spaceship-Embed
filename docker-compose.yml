@@ -19,7 +19,7 @@ services:
       - ${HF_CACHE_DIR:-./.cache/huggingface}:/data
     command:
       - --model-id
-      - ${SPACESHIP_EMBED_MODEL_ID:-SpaceshipCreative/harrier-oss-v1-0.6b-hindsight-v1}
+      - ${SPACESHIP_EMBED_MODEL_ID:-SpaceshipCreative/Spaceship-Embed}
       - --dtype
       - ${TEI_DTYPE:-float16}
       - --auto-truncate
@@ -96,7 +96,7 @@ services:
     volumes:
       - ${HF_CACHE_DIR:-./.cache/huggingface}:/root/.cache/huggingface
     command:
-      - ${SPACESHIP_EMBED_MODEL_ID:-SpaceshipCreative/harrier-oss-v1-0.6b-hindsight-v1}
+      - ${SPACESHIP_EMBED_MODEL_ID:-SpaceshipCreative/Spaceship-Embed}
       - --served-model-name
       - spaceship-embed
       - --runner

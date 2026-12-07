@@ -17,7 +17,7 @@ Unlike general query-prompted embedders, **`Spaceship-Embed`** is distilled for 
 | **Primary Runtime** | **Hugging Face TEI (`1.9.4`)** — Rust + FlashAttention, ~`1.8 GiB` VRAM, `/embed` + `/v1/embeddings` |
 | **Optional Runtime** | **vLLM (`v0.34.0+`)** via `--runner pooling` (`/v1/embeddings`) |
 | **License** | MIT |
-| **Hugging Face Weights** | [`SpaceshipCreative/harrier-oss-v1-0.6b-hindsight-v1`](https://huggingface.co/SpaceshipCreative/harrier-oss-v1-0.6b-hindsight-v1) *(v2 release candidates tracked in `docs/` and `benchmarks/results/`)* |
+| **Hugging Face Weights** | **[`SpaceshipCreative/Spaceship-Embed`](https://huggingface.co/SpaceshipCreative/Spaceship-Embed)** (`v2e`, `α = 0.75`) *(v1 archive: [`harrier-oss-v1-0.6b-hindsight-v1`](https://huggingface.co/SpaceshipCreative/harrier-oss-v1-0.6b-hindsight-v1))* |
 
 ---
 
@@ -84,9 +84,10 @@ All evaluations run strictly **unprefixed** (`--prompt-mode none`) via our unifi
 | Base `harrier-oss-v1-0.6b` *(prompted)* | `66.3` | `23.19` | `38.9 / 78.9 / 95.8` | — | — |
 | **`Spaceship-Embed v1`** *(published HF)* | `63.1` | `8.13` | `27.9 / 70.1 / 92.4` | — | — |
 | **`Spaceship-Embed v2a`** *(`α = 0.50`)* | `64.9` | `26.04` | `39.4 / 78.0 / 95.8` | — | — |
-| **`Spaceship-Embed v2e`** *(`ep1, α = 1.0`)* | **`66.4`** | **`25.04`** | `33.2 / 79.4 / 94.9` | **`56.04 / 90.16 / 99.40 / 72.50`** | **`57.76 / 85.51 / 99.38 / 71.08`** |
+| **`Spaceship-Embed v2e`** *(`ep1, α = 0.75`, published HF)* | **`66.4`** | **`25.71`** | **`36.6 / 80.6 / 94.9`** | **`56.59 / 90.43 / 98.40 / 72.73`** | **`56.52 / 84.32 / 99.17 / 70.14`** |
+| **`Spaceship-Embed v2e`** *(`ep1, α = 1.0`)* | **`66.4`** | `25.04` | `33.2 / 79.4 / 94.9` | `56.04 / 90.16 / 99.40 / 72.50` | `57.76 / 85.51 / 99.38 / 71.08` |
 
-*Note: `v2e` eliminates `v1`'s unprefixed `SCIDOCS` collapse (`8.13 → 25.04`, surpassing prompted base `23.19`) and recovers full unprefixed `NanoBEIR` (`66.4`, matching prompted base `66.3` with zero query prompts) while reaching `99.4%` R@50 ceiling on both native Hindsight and Honcho eval banks.*
+*Note: Published **`SpaceshipCreative/Spaceship-Embed`** (`v2e, ep1, α = 0.75`) eliminates `v1`'s unprefixed `SCIDOCS` collapse (`8.13 → 25.71`, surpassing prompted base `23.19`) and recovers full unprefixed `NanoBEIR` (`66.4`, matching prompted base `66.3` with zero query prompts) while reaching `80.6%` R@10 on `BEAM 100K`, `90.4%` R@10 (`98.4%` R@50) on native Hindsight eval, and `84.3%` R@10 (`99.2%` R@50) on native Honcho eval.*
 
 ---
 
@@ -146,24 +147,27 @@ python3 training/merge_harrier.py \
 ```bash
 # General English & SCIDOCS hubness diagnostic (strictly unprefixed)
 python3 benchmarks/eval_embed_mteb.py \
-  --model SpaceshipCreative/harrier-oss-v1-0.6b-hindsight-v1 \
+  --model SpaceshipCreative/Spaceship-Embed \
   --prompt-mode none \
   --dev-only --scidocs-diag \
   --out-json benchmarks/results/my_mteb_dev.json
 
 # Long-context agent memory (BEAM 100K + LongEmbed Needle/Passkey)
 python3 benchmarks/eval_embed_long_memory.py \
-  --model SpaceshipCreative/harrier-oss-v1-0.6b-hindsight-v1 \
+  --model SpaceshipCreative/Spaceship-Embed \
   --prompt-mode none \
   --out-json benchmarks/results/my_long_dev.json
 ```
 
 ---
 
-## Related Repositories
+## SpaceshipCreative Agent-Memory Suite & Related Repositories
 
-- **Companion Decision Engine:** [`SpaceshipCreative/AMMiE-2B-Inference-Engine`](https://github.com/SpaceshipCreative/AMMiE-2B-Inference-Engine)
-- **Full Hindsight Models Workspace:** [`SpaceshipCreative/hindsight-models`](https://github.com/SpaceshipCreative/hindsight-models)
+| Role | Hugging Face Model | Serving Runtime | Repository |
+| :--- | :--- | :--- | :--- |
+| **Decision Engine** (`:8001`) | [`SpaceshipCreative/AMMiE-2B`](https://huggingface.co/SpaceshipCreative/AMMiE-2B) · [`FP8`](https://huggingface.co/SpaceshipCreative/AMMiE-2B-FP8) · [`NVFP4-QAD`](https://huggingface.co/SpaceshipCreative/AMMiE-2B-NVFP4-QAD) | Custom `FastGlide` Triton/CUDA Engine (`3.62 ms`) | [`SpaceshipCreative/AMMiE-2B-Inference-Engine`](https://github.com/SpaceshipCreative/AMMiE-2B-Inference-Engine) |
+| **Embedding Engine** (`:8002`, *this repo*) | **[`SpaceshipCreative/Spaceship-Embed`](https://huggingface.co/SpaceshipCreative/Spaceship-Embed)** | Stock Hugging Face TEI (`1.9.4`, `~1.8 GiB`) or vLLM | [`SpaceshipCreative/Spaceship-Embed`](https://github.com/SpaceshipCreative/Spaceship-Embed) |
+| **Reranker Engine** (`:8003`) | [`SpaceshipCreative/Vetti-Rerank-1.5B`](https://huggingface.co/SpaceshipCreative/Vetti-Rerank-1.5B) | Native `vllm serve` (`/v1/rerank`, `66 ms` @ N=50) | [`SpaceshipCreative/hindsight-models`](https://github.com/SpaceshipCreative/hindsight-models) |
 
 ## License
 
